@@ -1,8 +1,5 @@
+API_URL="http://127.0.0.1:1289"
+
+
 url_params = new URLSearchParams(window.location.search);
-console.log(url_params.toString());
-
-view = document.getElementById("pic-item").children[0].alt = url_params.get("alt");
-
-function display(json) {
-	
-}
+document.getElementById("pic-item").src = API_URL + "/image/" + url_params.get("pid");
