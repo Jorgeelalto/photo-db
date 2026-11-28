@@ -92,7 +92,7 @@ function ui_search(json) {
 	photo_list.forEach(element => {
     	console.log(element);
     	new_item = template.cloneNode("deep");
-		new_item.children[0].src = API_URL + "/image/" + element;
+		new_item.children[0].src = API_URL + "/thumbnail/" + element;
 		new_item.children[0].alt = element;
 		div.appendChild(new_item);
 	});

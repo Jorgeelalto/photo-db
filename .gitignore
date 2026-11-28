@@ -4,6 +4,7 @@
 
 # Internal stuff
 photo_folder/
+.thumbnails/
 *.db
 
 # Others

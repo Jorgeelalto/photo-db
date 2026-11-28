@@ -1,9 +1,9 @@
-from pillow_heif import register_heif_opener
 from flask import Flask, jsonify, send_from_directory
+from pillow_heif import register_heif_opener
+from PIL import Image, ImageOps
 from openai import OpenAI
 from pathlib import Path
 from io import BytesIO
-from PIL import Image
 import subprocess
 import datetime
 import sqlite3
@@ -14,6 +14,27 @@ import sys
 import os
 
 from config import *
+
+
+# -------------------
+# Auxiliary functions
+# -------------------
+
+def generate_thumbnail(photo_id, photo_path):
+        Path(THUMBNAIL_FOLDER).mkdir(parents=True, exist_ok=True)
+        thumbnail_path = Path(THUMBNAIL_FOLDER + "/" + photo_id + ".jpg")
+        if thumbnail_path.exists():
+            return True
+        with Image.open(PHOTO_FOLDER + "/" + photo_path) as img:
+            # Fix rotation exif tags
+            img = ImageOps.exif_transpose(img)
+            # Fix PNG transparency
+            if img.mode in ("RGBA", "P"):
+                img = img.convert("RGB")
+            img.thumbnail((500, 500), Image.Resampling.LANCZOS)
+            img.save(thumbnail_path, "JPEG", quality=80, optimize=True)
+
+
 
 
 class PhotoDB:
@@ -81,6 +102,10 @@ class PhotoDB:
                                         cur.execute("INSERT OR IGNORE INTO Photos (ID, file_path) VALUES (?, ?)", (photo_id, photo_path))
                                     except Exception as e:
                                         print(f"Error executing or committing insertion: {e}")
+                                    try:
+                                        generate_thumbnail(photo_id, photo_path)
+                                    except Exception as e:
+                                        print(f"Error generating thumbnail: {e}")
 
 
     # --------------
@@ -242,6 +267,12 @@ def extract_metadata():
 @app.route("/image/<photo_id>")
 def serve_image(photo_id):
     return send_from_directory(PHOTO_FOLDER, p.get_photo_attributes(photo_id)[1])
+
+@app.route("/thumbnail/<photo_id>")
+def serve_thumbnail(photo_id):
+    thumbnail_path = str(p.get_photo_attributes(photo_id)[0]) + ".jpg"
+    return send_from_directory(THUMBNAIL_FOLDER, thumbnail_path)
+
 
 # Picture querying
 
